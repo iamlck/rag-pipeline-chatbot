@@ -1,0 +1,28 @@
+services:
+  backend:
+    build: ./backend
+    ports:
+      - "8000:8000"
+    env_file:
+      - ./backend/.env
+    depends_on:
+      - chroma
+      - memory
+
+  chroma:
+    image: chromadb/chroma:latest
+    ports:
+      - "8001:8000"
+    volumes:
+      - chroma_data:/chroma/chroma
+
+  memory:
+    build: ./memory
+    ports:
+      - "8002:8001"
+    volumes:
+      - memory_data:/data
+
+volumes:
+  chroma_data:
+  memory_data:
