@@ -1,9 +1,12 @@
 from dotenv import load_dotenv
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from generation.llm_client import generate
+from ingestion.config import VALID_STRATEGIES, get_parsing_strategy, set_parsing_strategy
+from ingestion.documents import DOCUMENTS
+from ingestion.pdf_parser import parse_first_page
 
 load_dotenv()
 
@@ -43,9 +46,49 @@ class ChatResponse(BaseModel):
     citations: list[Citation] = []
 
 
+class ParsingStrategyRequest(BaseModel):
+    strategy: str
+
+
+class PreviewRequest(BaseModel):
+    strategy: str
+    document: str
+
+
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+
+@app.get("/config/parsing-strategy")
+def get_parsing_strategy_config():
+    return {"strategy": get_parsing_strategy(), "options": VALID_STRATEGIES}
+
+
+@app.post("/config/parsing-strategy")
+def set_parsing_strategy_config(request: ParsingStrategyRequest):
+    if request.strategy not in VALID_STRATEGIES:
+        raise HTTPException(status_code=400, detail=f"Unknown strategy: {request.strategy}")
+    set_parsing_strategy(request.strategy)
+    return {"strategy": request.strategy}
+
+
+@app.get("/ingestion/documents")
+def list_documents():
+    return {"documents": DOCUMENTS}
+
+
+@app.post("/ingestion/preview")
+def preview_parsing(request: PreviewRequest):
+    if request.strategy not in VALID_STRATEGIES:
+        raise HTTPException(status_code=400, detail=f"Unknown strategy: {request.strategy}")
+    if request.document not in DOCUMENTS:
+        raise HTTPException(status_code=400, detail=f"Unknown document: {request.document}")
+    try:
+        text = parse_first_page(request.strategy, request.document)
+    except FileNotFoundError as error:
+        raise HTTPException(status_code=404, detail=str(error))
+    return {"text": text}
 
 
 @app.post("/chat", response_model=ChatResponse)

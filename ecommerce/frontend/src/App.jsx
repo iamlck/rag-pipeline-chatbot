@@ -1,10 +1,30 @@
+import { BrowserRouter, Routes, Route, NavLink } from "react-router-dom";
 import ChatWindow from "./components/ChatWindow.jsx";
+import ParsingSettings from "./components/ParsingSettings.jsx";
 
 export default function App() {
   return (
-    <div className="app-shell">
-      <header className="app-header">Amazon Seller Support Assistant</header>
-      <ChatWindow />
-    </div>
+    <BrowserRouter>
+      <div className="app-shell">
+        <header className="app-header">
+          <span>Amazon Seller Support Assistant</span>
+          <nav className="app-nav">
+            <NavLink to="/" end className={({ isActive }) => (isActive ? "active" : "")}>
+              Chat
+            </NavLink>
+            <NavLink
+              to="/settings/parsing"
+              className={({ isActive }) => (isActive ? "active" : "")}
+            >
+              Parsing settings
+            </NavLink>
+          </nav>
+        </header>
+        <Routes>
+          <Route path="/" element={<ChatWindow />} />
+          <Route path="/settings/parsing" element={<ParsingSettings />} />
+        </Routes>
+      </div>
+    </BrowserRouter>
   );
 }

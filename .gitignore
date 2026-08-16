@@ -10,3 +10,4 @@ dist/
 # Data / runtime state
 *.db
 ecommerce/chroma_data/
+config_store.json

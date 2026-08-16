@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "jq -r '.tool_input.file_path // empty' | { read -r f; case \"$f\" in *ecommerce/backend/*) case \"$f\" in *ARCHITECTURE.md) ;; *) echo \"{\\\"hookSpecificOutput\\\":{\\\"hookEventName\\\":\\\"PostToolUse\\\",\\\"additionalContext\\\":\\\"Reminder: backend code changed ($f). Before finishing this task, review ecommerce/ARCHITECTURE.md and update it to reflect the change (new feature, module, route, or dependency).\\\"}}\" ;; esac ;; esac; }"
+          }
+        ]
+      }
+    ]
+  }
+}
