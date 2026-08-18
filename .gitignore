@@ -11,3 +11,4 @@ dist/
 *.db
 ecommerce/chroma_data/
 config_store.json
+ecommerce/backend/embedding/faiss_indexes/

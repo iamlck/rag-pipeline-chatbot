@@ -5,3 +5,6 @@ openai
 python-dotenv
 pymupdf
 pdfplumber
+sentence-transformers
+faiss-cpu
+chromadb

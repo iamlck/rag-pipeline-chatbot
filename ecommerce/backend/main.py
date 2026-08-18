@@ -6,6 +6,11 @@ from pydantic import BaseModel
 from chunking.chunker import chunk_document
 from chunking.config import VALID_STRATEGIES as CHUNKING_STRATEGIES
 from chunking.config import get_chunking_strategy, set_chunking_strategy
+from embedding.config import VALID_MODELS as EMBEDDING_MODELS
+from embedding.config import VALID_STORES as VECTOR_STORES
+from embedding.config import get_embedding_model, get_vector_store, set_embedding_model, set_vector_store
+from embedding.store import index_chunks
+from embedding.store import search as search_embeddings
 from generation.llm_client import generate
 from ingestion.config import VALID_STRATEGIES as PARSING_STRATEGIES
 from ingestion.config import get_parsing_strategy, set_parsing_strategy
@@ -68,6 +73,27 @@ class ChunkingPreviewRequest(BaseModel):
     document: str
 
 
+class EmbeddingModelRequest(BaseModel):
+    model: str
+
+
+class VectorStoreRequest(BaseModel):
+    store: str
+
+
+class IndexRequest(BaseModel):
+    embedding_model: str
+    document: str
+    vector_store: str
+
+
+class SearchRequest(BaseModel):
+    embedding_model: str
+    query: str
+    vector_store: str
+    top_k: int = 5
+
+
 @app.get("/health")
 def health():
     return {"status": "ok"}
@@ -97,6 +123,32 @@ def set_chunking_strategy_config(request: ChunkingStrategyRequest):
         raise HTTPException(status_code=400, detail=f"Unknown strategy: {request.strategy}")
     set_chunking_strategy(request.strategy)
     return {"strategy": request.strategy}
+
+
+@app.get("/config/embedding-model")
+def get_embedding_model_config():
+    return {"model": get_embedding_model(), "options": EMBEDDING_MODELS}
+
+
+@app.post("/config/embedding-model")
+def set_embedding_model_config(request: EmbeddingModelRequest):
+    if request.model not in EMBEDDING_MODELS:
+        raise HTTPException(status_code=400, detail=f"Unknown model: {request.model}")
+    set_embedding_model(request.model)
+    return {"model": request.model}
+
+
+@app.get("/config/vector-store")
+def get_vector_store_config():
+    return {"store": get_vector_store(), "options": VECTOR_STORES}
+
+
+@app.post("/config/vector-store")
+def set_vector_store_config(request: VectorStoreRequest):
+    if request.store not in VECTOR_STORES:
+        raise HTTPException(status_code=400, detail=f"Unknown store: {request.store}")
+    set_vector_store(request.store)
+    return {"store": request.store}
 
 
 @app.get("/ingestion/documents")
@@ -130,6 +182,32 @@ def preview_chunking(request: ChunkingPreviewRequest):
     chunks = chunk_document(request.strategy, pages, request.document)
     max_preview_chunks = 30
     return {"chunks": chunks[:max_preview_chunks], "total_chunks": len(chunks)}
+
+
+@app.post("/embedding/index")
+def index_embeddings(request: IndexRequest):
+    if request.embedding_model not in EMBEDDING_MODELS:
+        raise HTTPException(status_code=400, detail=f"Unknown model: {request.embedding_model}")
+    if request.vector_store not in VECTOR_STORES:
+        raise HTTPException(status_code=400, detail=f"Unknown store: {request.vector_store}")
+    if request.document not in DOCUMENTS:
+        raise HTTPException(status_code=400, detail=f"Unknown document: {request.document}")
+    try:
+        pages = parse_document(get_parsing_strategy(), request.document)
+    except FileNotFoundError as error:
+        raise HTTPException(status_code=404, detail=str(error))
+    chunks = chunk_document(get_chunking_strategy(), pages, request.document)
+    return index_chunks(request.embedding_model, chunks, request.vector_store)
+
+
+@app.post("/embedding/search")
+def search_embedding_stores(request: SearchRequest):
+    if request.embedding_model not in EMBEDDING_MODELS:
+        raise HTTPException(status_code=400, detail=f"Unknown model: {request.embedding_model}")
+    if request.vector_store not in VECTOR_STORES:
+        raise HTTPException(status_code=400, detail=f"Unknown store: {request.vector_store}")
+    results = search_embeddings(request.embedding_model, request.query, request.top_k, request.vector_store)
+    return {"results": results, "store": request.vector_store}
 
 
 @app.post("/chat", response_model=ChatResponse)

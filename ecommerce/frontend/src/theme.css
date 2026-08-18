@@ -111,7 +111,8 @@ body {
   margin-bottom: 12px;
 }
 
-.preview-controls select {
+.preview-controls select,
+.preview-controls input {
   flex: 1;
   padding: 8px 10px;
   border: 1px solid var(--border);
