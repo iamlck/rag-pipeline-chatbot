@@ -39,3 +39,35 @@ export async function previewParsing(strategy, document) {
   }
   return response.json();
 }
+
+export async function getChunkingStrategy() {
+  const response = await fetch(`${API_BASE_URL}/config/chunking-strategy`);
+  if (!response.ok) {
+    throw new Error(`Failed to load chunking strategy: ${response.status}`);
+  }
+  return response.json();
+}
+
+export async function setChunkingStrategy(strategy) {
+  const response = await fetch(`${API_BASE_URL}/config/chunking-strategy`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ strategy }),
+  });
+  if (!response.ok) {
+    throw new Error(`Failed to save chunking strategy: ${response.status}`);
+  }
+  return response.json();
+}
+
+export async function previewChunking(strategy, document) {
+  const response = await fetch(`${API_BASE_URL}/chunking/preview`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ strategy, document }),
+  });
+  if (!response.ok) {
+    throw new Error(`Failed to preview chunking: ${response.status}`);
+  }
+  return response.json();
+}

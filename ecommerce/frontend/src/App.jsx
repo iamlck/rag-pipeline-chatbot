@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, NavLink } from "react-router-dom";
 import ChatWindow from "./components/ChatWindow.jsx";
 import ParsingSettings from "./components/ParsingSettings.jsx";
+import ChunkingSettings from "./components/ChunkingSettings.jsx";
 
 export default function App() {
   return (
@@ -18,11 +19,18 @@ export default function App() {
             >
               Parsing settings
             </NavLink>
+            <NavLink
+              to="/settings/chunking"
+              className={({ isActive }) => (isActive ? "active" : "")}
+            >
+              Chunking settings
+            </NavLink>
           </nav>
         </header>
         <Routes>
           <Route path="/" element={<ChatWindow />} />
           <Route path="/settings/parsing" element={<ParsingSettings />} />
+          <Route path="/settings/chunking" element={<ChunkingSettings />} />
         </Routes>
       </div>
     </BrowserRouter>

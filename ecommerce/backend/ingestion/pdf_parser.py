@@ -14,29 +14,35 @@ def _resolve(document: str) -> Path:
     return path
 
 
-def parse_first_page(strategy: str, document: str) -> str:
+def parse_document(strategy: str, document: str) -> list[dict]:
     path = _resolve(document)
     if strategy == "pymupdf":
-        return _parse_pymupdf(path)
-    if strategy == "pdfplumber":
-        return _parse_pdfplumber(path)
-    if strategy == "layout_aware":
-        return _parse_layout_aware(path)
-    raise ValueError(f"Unknown strategy: {strategy}")
+        page_texts = _extract_pymupdf_pages(path)
+    elif strategy == "pdfplumber":
+        page_texts = _extract_pdfplumber_pages(path)
+    elif strategy == "layout_aware":
+        page_texts = _extract_layout_aware_pages(path)
+    else:
+        raise ValueError(f"Unknown strategy: {strategy}")
+    return [{"page": i + 1, "text": text} for i, text in enumerate(page_texts)]
 
 
-def _parse_pymupdf(path: Path) -> str:
+def parse_first_page(strategy: str, document: str) -> str:
+    return parse_document(strategy, document)[0]["text"]
+
+
+def _extract_pymupdf_pages(path: Path) -> list[str]:
     with fitz.open(path) as doc:
-        return doc[0].get_text()
+        return [page.get_text() for page in doc]
 
 
-def _parse_pdfplumber(path: Path) -> str:
+def _extract_pdfplumber_pages(path: Path) -> list[str]:
     with pdfplumber.open(path) as pdf:
-        return pdf.pages[0].extract_text() or ""
+        return [page.extract_text() or "" for page in pdf.pages]
 
 
-def _parse_layout_aware(path: Path) -> str:
+def _extract_layout_aware_pages(path: Path) -> list[str]:
     # pdfplumber's layout mode preserves column/spacing positions instead
     # of plain reading-order text.
     with pdfplumber.open(path) as pdf:
-        return pdf.pages[0].extract_text(layout=True) or ""
+        return [page.extract_text(layout=True) or "" for page in pdf.pages]
